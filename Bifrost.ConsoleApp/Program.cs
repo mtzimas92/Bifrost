@@ -26,6 +26,19 @@ namespace Bifrost.ConsoleApp
             foreach (string arg in clientLauncher.LaunchConfig.ToLaunchArguments(new(), ClientFlags.None))
                 Console.WriteLine(arg);
 
+            clientLauncher.UpdateGameFiles();
+
+            var serverFiles = clientLauncher.PrepareServerFiles(Console.WriteLine);
+            if (serverFiles.Success == false)
+            {
+                Console.WriteLine(serverFiles.Message);
+                Console.ReadLine();
+                return;
+            }
+
+            if (serverFiles.NewMods.Count > 0)
+                Console.WriteLine(serverFiles.Message);
+
             Console.WriteLine("Launching...");
 
             if (clientLauncher.Launch())

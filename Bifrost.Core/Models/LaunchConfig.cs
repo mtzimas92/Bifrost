@@ -83,6 +83,12 @@ namespace Bifrost.Core.Models
 
         public string CustomArguments { get; set; } = string.Empty;
 
+        // Game patches (applied from the selected server's signed release)
+        public bool EnableGamePatches { get; set; } = true;
+        public bool PatchUiScale { get; set; } = false;
+        public bool PatchMovablePanels { get; set; } = false;
+        public bool PatchLootFilter { get; set; } = false;
+
         // Logging
         public bool EnableLogging { get; set; } = false;
         public bool OverrideLoggingLevel { get; set; } = false;
@@ -168,6 +174,10 @@ namespace Bifrost.Core.Models
 
             if (string.IsNullOrWhiteSpace(CustomArguments) == false)
                 argumentList.AddRange(CustomArguments.Split(' '));
+
+            // Makes Jarvis load patch.sip
+            if (serverInfo != null && serverInfo.UsesServerFiles && argumentList.Any(a => a.StartsWith("-patchpak", StringComparison.OrdinalIgnoreCase)) == false)
+                argumentList.Add("-patchpak");
 
             // Logging
             if (EnableLogging)

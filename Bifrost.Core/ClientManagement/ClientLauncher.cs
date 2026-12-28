@@ -1,7 +1,9 @@
 ﻿using System.Diagnostics;
 using Bifrost.Core.Models;
 using Bifrost.Core.News;
+using Bifrost.Core.Patching;
 using Bifrost.Core.Serialization;
+using Bifrost.Core.ServerFiles;
 
 namespace Bifrost.Core.ClientManagement
 {
@@ -19,6 +21,7 @@ namespace Bifrost.Core.ClientManagement
         private const string GuiConfigFileName = "Bifrost.GuiConfig.json";
 
         private readonly ClientDirectory _clientDirectory = new();
+        private string _preparedManifestUrl;
 
         public ServerManager ServerManager { get; } = new();
         public NewsFeed NewsFeed { get; } = new();
@@ -84,11 +87,96 @@ namespace Bifrost.Core.ClientManagement
             JsonHelper.Save(GuiConfig, GuiConfigFileName, JsonContext.Default.GuiConfig);
         }
 
+        /// <summary>
+        /// Brings the game files up to date for the selected server. The game can be launched either way.
+        /// </summary>
+        public PatchResult UpdateGameFiles()
+        {
+            ServerInfo serverInfo = ServerManager.GetServer(LaunchConfig.ServerIndex);
+
+            // Servers with patch.sip need the original files, so anything an older patch changed is put back
+            if (serverInfo != null && serverInfo.UsesServerFiles)
+                return RestoreGameFiles();
+
+            // Turned off by the player: leave the files exactly as they are
+            if (serverInfo == null || LaunchConfig.EnableGamePatches == false)
+                return PatchResult.Ok(0);
+
+            // The interface patches only exist for the 64-bit game
+            bool is64Bit = _clientDirectory.Supports64 && LaunchConfig.Force32Bit == false;
+            PatchOptions options = new()
+            {
+                UiScale = is64Bit && LaunchConfig.PatchUiScale,
+                MovablePanels = is64Bit && LaunchConfig.PatchMovablePanels,
+                LootFilter = is64Bit && LaunchConfig.PatchLootFilter,
+            };
+
+            return CreateGamePatcher().Update(serverInfo.EffectivePatchUrl(), options);
+        }
+
+        public PatchResult RestoreGameFiles()
+        {
+            return CreateGamePatcher().Restore();
+        }
+
+        /// <summary>
+        /// Downloads the selected server's pak files and checks the DLLs. The game may only be launched if this succeeds.
+        /// </summary>
+        public ServerFilesResult PrepareServerFiles(Action<string> status = null)
+        {
+            _preparedManifestUrl = null;
+
+            ServerInfo serverInfo = ServerManager.GetServer(LaunchConfig.ServerIndex);
+            if (serverInfo == null || serverInfo.UsesServerFiles == false)
+                return ServerFilesResult.Ok();
+
+            // Jarvis only exists for the 64-bit game
+            if (_clientDirectory.Supports64 == false || LaunchConfig.Force32Bit)
+                return ServerFilesResult.Fail("This server needs the 64-bit game. Turn off the 32-bit option in Options, Advanced.");
+
+            string manifestUrl = serverInfo.EffectivePakManifestUrl();
+            ServerFilesResult result = CreateServerFilesUpdater().Prepare(manifestUrl, status);
+            if (result.Success)
+                _preparedManifestUrl = manifestUrl;
+
+            return result;
+        }
+
+        /// <summary>
+        /// Remembers the mods the player agreed to use.
+        /// </summary>
+        public void ConfirmMods(IEnumerable<string> relativePaths)
+        {
+            CreateServerFilesUpdater().ConfirmMods(relativePaths);
+        }
+
+        /// <summary>
+        /// Moves DLLs that are not approved out of the game's program folder and returns where they went.
+        /// </summary>
+        public string SetAsideFiles(IEnumerable<string> relativePaths)
+        {
+            return CreateServerFilesUpdater().SetAside(relativePaths);
+        }
+
+        private ServerFilesUpdater CreateServerFilesUpdater()
+        {
+            return new(_clientDirectory.DirectoryPath, GamePatcher.BuiltInPublicKey());
+        }
+
+        private GamePatcher CreateGamePatcher()
+        {
+            return new(_clientDirectory.DirectoryPath, GamePatcher.BuiltInPublicKey());
+        }
+
         public bool Launch()
         {
             // Use the specified server if index is within range
             ServerInfo serverInfo = ServerManager.GetServer(LaunchConfig.ServerIndex);
             if (serverInfo == null)
+                return false;
+
+            // The check cannot be skipped by calling this directly
+            if (serverInfo.UsesServerFiles && _preparedManifestUrl != serverInfo.EffectivePakManifestUrl())
                 return false;
 
             // Prefer Win64 if supported and Win32 is not forced. Otherwise launch Win32.
@@ -100,7 +188,10 @@ namespace Bifrost.Core.ClientManagement
                 return false;
 
             string[] args = LaunchConfig.ToLaunchArguments(serverInfo, _clientDirectory.ClientMetadata.Flags);
-            Process.Start(executablePath, args);
+
+            // The game's own folder: Windows also looks for DLLs in the folder a program is started from
+            ProcessStartInfo startInfo = new(executablePath, args) { WorkingDirectory = Path.GetDirectoryName(executablePath) };
+            Process.Start(startInfo);
             return true;
         }
 

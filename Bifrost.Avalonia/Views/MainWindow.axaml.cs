@@ -9,8 +9,10 @@ using Bifrost.Avalonia.Views.Options;
 using Bifrost.Core.ClientManagement;
 using Bifrost.Core.Models;
 using Bifrost.Core.News;
+using Bifrost.Core.ServerFiles;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -138,6 +140,84 @@ namespace Bifrost.Avalonia.Views
             ServerComboBox.SelectedIndex = _clientLauncher.LaunchConfig.ServerIndex;
         }
 
+        /// <summary>
+        /// Gets the server's files and checks the DLLs. Returns false if the game must not be started.
+        /// </summary>
+        private async Task<bool> PrepareServerFiles()
+        {
+            const string Title = "Server Files";
+
+            string versionText = VersionTextBlock.Text;
+            void ShowStatus(string text) => Dispatcher.UIThread.Post(() => VersionTextBlock.Text = text);
+
+            while (true)
+            {
+                ServerFilesResult result = await Task.Run(() => _clientLauncher.PrepareServerFiles(ShowStatus));
+                Dispatcher.UIThread.Post(() => VersionTextBlock.Text = versionText);
+
+                if (result.Success)
+                {
+                    if (result.NewMods.Count == 0)
+                        return true;
+
+                    DialogResult choice = await MessageBoxWindow.Show(this,
+                        $"{result.Message}\n\nPress OK to start the game with them. You will not be asked again until a file changes.",
+                        Title, MessageBoxType.OKCancel);
+
+                    if (choice != DialogResult.OK)
+                        return false;
+
+                    try
+                    {
+                        await Task.Run(() => _clientLauncher.ConfirmMods(result.NewMods));
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        // Only means the question comes back next time
+                    }
+
+                    return true;
+                }
+
+                if (result.FilesToSetAside.Count > 0)
+                {
+                    DialogResult choice = await MessageBoxWindow.Show(this,
+                        $"{result.Message}\n\nPress OK to move them out of the game folder. They are kept, not deleted.",
+                        Title, MessageBoxType.OKCancel);
+
+                    if (choice != DialogResult.OK)
+                        return false;
+
+                    try
+                    {
+                        string folder = await Task.Run(() => _clientLauncher.SetAsideFiles(result.FilesToSetAside));
+                        await MessageBoxWindow.Show(this, $"The files are now in:\n{folder}", Title);
+                    }
+                    catch (Exception e)
+                    {
+                        await MessageBoxWindow.Show(this, $"The files could not be moved: {e.Message}", Title);
+                        return false;
+                    }
+
+                    continue;
+                }
+
+                if (result.DownloadPage.Length > 0)
+                {
+                    DialogResult choice = await MessageBoxWindow.Show(this,
+                        $"{result.Message}\n\nPress OK to open the download page:\n{result.DownloadPage}", Title, MessageBoxType.OKCancel);
+
+                    if (choice == DialogResult.OK)
+                        await Launcher.LaunchUriAsync(new Uri(result.DownloadPage));
+
+                    return false;
+                }
+
+                await MessageBoxWindow.Show(this, result.Message, Title);
+                return false;
+            }
+        }
+
         #region Event Handlers
 
         private void Window_Opened(object sender, EventArgs e)
@@ -198,6 +278,30 @@ namespace Bifrost.Avalonia.Views
                 return;
 
             BottomControlsGrid.IsEnabled = false;
+
+            // Update the game files for the selected server first. A failed update never blocks playing.
+            string versionText = VersionTextBlock.Text;
+            VersionTextBlock.Text = "Checking for game updates...";
+            var update = await Task.Run(_clientLauncher.UpdateGameFiles);
+            VersionTextBlock.Text = versionText;
+
+            if (update.Success == false)
+            {
+                DialogResult choice = await MessageBoxWindow.Show(this, $"{update.Message}\n\nPress OK to play anyway.",
+                    "Game Update", MessageBoxType.OKCancel);
+
+                if (choice != DialogResult.OK)
+                {
+                    BottomControlsGrid.IsEnabled = true;
+                    return;
+                }
+            }
+
+            if (await PrepareServerFiles() == false)
+            {
+                BottomControlsGrid.IsEnabled = true;
+                return;
+            }
 
             // Do the launch asynchronously because it may be delayed by an antivirus check.
             if (await Task.Run(_clientLauncher.Launch))

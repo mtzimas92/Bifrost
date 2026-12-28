@@ -1,0 +1,177 @@
+{
+  "ListVersion": 1,
+  "Release": 0,
+  "DownloadPage": null,
+  "Files": [
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/ApexFrameworkCHECKED_x64.dll",
+      "Sha256": "75e7bff7eb9319ff320a82fbfbea82cd2805d783de858085de6298248264d4b2",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/APEX_ClothingCHECKED_x64.dll",
+      "Sha256": "2bcdcc5e684e28fb94c0a94928de466f60ffc02ceee17ee1b739330d6ce3d40b",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/APEX_ClothingGPUCHECKED_x64.dll",
+      "Sha256": "08730a024af5598cce7b53eb322f6d47eb9172007c2d9d1efecb43540c7b1e50",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/APEX_DestructibleCHECKED_x64.dll",
+      "Sha256": "a2ad597887ab83f1ebf984e6f9b02c4b1fcd3abceb8732f143097a7c2a06bab6",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/atexit64.dll",
+      "Sha256": "80a196fbf1ce9907fce76c44e428bf7e6908b4bee73e94c4e0d28b98f47093d8",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/bink2w64.dll",
+      "Sha256": "6d362b23b9027db43e520b135ab7bd4f0fa57dce038fd295d956f93feb995685",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/cudart64_30_9.dll",
+      "Sha256": "b523e160527e43c3dc6f4a4d478b1ed78d83444d3106672339df3c2724b126b3",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/cudart64_41_22.dll",
+      "Sha256": "e50582d1777ef0930cf9413ef74d54abc1ef6319fa046a3440ef2eee4836459e",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/dbghelp.dll",
+      "Sha256": "13c6113b0b0eded850cc7fd98c098da003362b8175525a2193ad02b865afbc9a",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/ffmpegsumo.dll",
+      "Sha256": "f07cfa4049c72a0ef1b1e22a8fe4bf678da79f8bbdf3f2c09fc2f36561f944ae",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/GazillionWebHelper/ffmpegsumo.dll",
+      "Sha256": "5c926425525f9f27ae6ef035184e47f4a4fcfb42f9a363ffb1b58e7529811873",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/GazillionWebHelper/icudt.dll",
+      "Sha256": "ef080ad7436d544c285d026131ad0faa0b54d7e2f098d5c6c5920bbf88b3f6a7",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/GazillionWebHelper/libcef.dll",
+      "Sha256": "7d418c11baecefb0bdecdf0e3677ad205df9329755c650e1e8c9636bb5a6af03",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/GazillionWebHelper/libEGL.dll",
+      "Sha256": "31fc49f1707f033fb50672e83f0545fdcffa8c6ecbb090c2903f04745e55dc65",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/GazillionWebHelper/libGLESv2.dll",
+      "Sha256": "ab77334c94197bb33cecb985cf963976253fb7bb3a86a4b8bafcc3bb6fbc6cf8",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/icudt.dll",
+      "Sha256": "ef080ad7436d544c285d026131ad0faa0b54d7e2f098d5c6c5920bbf88b3f6a7",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/libcef.dll",
+      "Sha256": "7d418c11baecefb0bdecdf0e3677ad205df9329755c650e1e8c9636bb5a6af03",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/libEGL.dll",
+      "Sha256": "69d1c409629c357d8679e05d861666d5db387dd26c605107a7c60e6338c43b2e",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/libGLESv2.dll",
+      "Sha256": "c52c88343b7ba166f696508ef169ed5e01ad1f8cca62d5cc38ba171de5711e37",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/libogg_64.dll",
+      "Sha256": "415c5fbd9c9ee8b736558c0259d6c026c73b6d251c44ec99012e2ff11f64bb70",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/libowgameevents.dll",
+      "Sha256": "d731a6721d6b064da1546c1759e72966391f01717d2a2883c92e206c100d83db",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/libvorbisfile_64.dll",
+      "Sha256": "d52a01dab7d7f6a178ccffa61a7cac6545bbe452a6037ded1ae9fe7bbd88745f",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/libvorbis_64.dll",
+      "Sha256": "657b4fee44131b6607bed8c38210a38e973993324c75263c1bc31a85f6156bd9",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/nvtt_64.dll",
+      "Sha256": "b6a9c27741bad4f01b4dbe763d9c033ee717a94f5e438d4baa125fd2c29f31cf",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/pdf.dll",
+      "Sha256": "7cf62c13ba671598c32711a571587d51ba6eaaa22e61843275d35bc2d6d8c14c",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/PhysXCooking64.dll",
+      "Sha256": "164d21fcc3e8f8791d7eb4ccc374eee10a63a7f7ec43bb545c8cead4e3b5d97d",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/PhysXCore64.dll",
+      "Sha256": "0d08f28906a5bb001e745433deaf0094968f8a0fd8401f84305d932e85bd06bd",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/PhysXDevice64.dll",
+      "Sha256": "b83ee177928b4c10fef7cf953cbbd6b5e2e053ca284f4403bd3d4278a8b93b73",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/PhysXExtensions64.dll",
+      "Sha256": "a69ef2594950d2204594f153ea586514ae9908bd537a5793f94f4c9e70ec5321",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/PhysXLoader64.dll",
+      "Sha256": "ae957d73078800e4c15b61538b1d1283656fbdc037afc6464bfab6314a2d65a8",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/steam_api64.dll",
+      "Sha256": "b81e6554c17c3f68e0285b0d6ec5f43aa26e8f7195f5f881806539277a91d853",
+      "Kind": "Game"
+    },
+    {
+      "Path": "UnrealEngine3/Binaries/Win64/tbbmalloc.dll",
+      "Sha256": "32b5676ccb79a00b68102d55d3d672aaa391c4e0992519783903b65355ed41cc",
+      "Kind": "Game"
+    },
+    {
+      "Path": "Data/Game/Calligraphy.sip",
+      "Sha256": "992a502e3eb977730ed159b44a66fd09622f5afc7e59dcb191439c6686995147",
+      "Kind": "Game"
+    },
+    {
+      "Path": "Data/Game/mu_cdata.sip",
+      "Sha256": "694f8af3f1950bac8b154e4e1ac354516f70bd3d895d6e9472eabd2df635d425",
+      "Kind": "Game"
+    }
+  ]
+}

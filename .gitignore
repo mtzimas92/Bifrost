@@ -360,3 +360,11 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Update signing key: never commit
+patch-private-key.pem
+
+# Server file publishing
+server-files/publish-settings.json
+server-files/upload/
+server-files/approved/

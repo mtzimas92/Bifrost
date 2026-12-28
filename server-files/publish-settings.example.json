@@ -1,0 +1,10 @@
+{
+  "CdnHost": "https://mhtahiti.com/gamefiles/",
+  "DownloadPage": "https://example.com/jarvis",
+  "PrivateKey": "C:/mho-keys/patch-private-key.pem",
+  "GameFiles": "game-files.json",
+  "Output": "upload",
+  "PakFiles": [ "C:/mho-release/patch.sip" ],
+  "Jarvis": [ "C:/mho-release/jarvis/dinput8.dll" ],
+  "Plugins": [ "C:/mho-release/jarvis/Plugins/TbuePlugin.dll" ]
+}
