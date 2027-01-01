@@ -13,7 +13,7 @@ namespace Bifrost.Core.Patching
     /// </summary>
     public sealed class HttpPatchSource : IPatchSource
     {
-        private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(20) };
+        private static readonly HttpClient Client = WebConnection.CreateClient(TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(20));
 
         private readonly Uri _baseUri;
 

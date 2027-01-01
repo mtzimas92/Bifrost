@@ -14,6 +14,8 @@ namespace Bifrost.Core.News
 
     public class NewsFeedSource
     {
+        private static readonly HttpClient Client = WebConnection.CreateClient(TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(20));
+
         private readonly List<NewsFeedItem> _items = new();
 
         public NewsFeed Feed { get; }
@@ -44,7 +46,8 @@ namespace Bifrost.Core.News
 
             try
             {
-                XmlReader reader = XmlReader.Create(Url);
+                using Stream stream = Client.GetStreamAsync(Url).GetAwaiter().GetResult();
+                XmlReader reader = XmlReader.Create(stream);
                 SyndicationFeed feed = SyndicationFeed.Load(reader);
                 reader.Close();
 

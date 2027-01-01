@@ -8,10 +8,9 @@ namespace Bifrost.Core.ServerFiles
     internal static class ServerFilesSource
     {
         private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
-        private static readonly HttpClient Client = new(new SocketsHttpHandler() { ConnectTimeout = TimeSpan.FromSeconds(8) })
-        {
-            Timeout = TimeSpan.FromSeconds(20)      // until the response starts; the body has its own stall timeout
-        };
+
+        // 20 seconds until the response starts; the body has its own stall timeout
+        private static readonly HttpClient Client = WebConnection.CreateClient(TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(20));
 
         public static Uri ParseAddress(string address)
         {
