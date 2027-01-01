@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -18,6 +19,8 @@ public class PublishSettings
     public List<string> PakFiles { get; set; } = new();
     public List<string> Jarvis { get; set; } = new();       // every approved dinput8.dll
     public List<string> Plugins { get; set; } = new();      // every approved plugin, under the name players use
+    public string ClientPackage { get; set; } = "";         // the zip the launcher installs for players; its DLLs are approved too
+    public string ClientPackageUrl { get; set; } = "";      // where players download that same zip
 }
 
 [JsonSerializable(typeof(PublishSettings))]
@@ -104,7 +107,7 @@ public static class ServerFilesPublisher
         if (manifest.PakFiles.Count == 0)
             throw new InvalidDataException("There are no pak files in the settings.");
 
-        if (settings.Jarvis.Count == 0)
+        if (settings.Jarvis.Count == 0 && string.IsNullOrEmpty(settings.ClientPackage))
             throw new InvalidDataException("There is no approved Jarvis in the settings. Nobody could start the game.");
 
         ApprovedFileList approved = JsonSerializer.Deserialize(File.ReadAllBytes(Full(settings.GameFiles)), JsonContext.Default.ApprovedFileList);
@@ -127,8 +130,17 @@ public static class ServerFilesPublisher
         foreach (string path in settings.Plugins.Select(Full))
             Approve(path, $"{ServerFilesUpdater.PluginDirectory}/{Path.GetFileName(path)}", ApprovedFileKind.Plugin);
 
-        using ECDsa key = ECDsa.Create();
-        key.ImportFromPem(File.ReadAllText(Full(settings.PrivateKey)));
+        if (string.IsNullOrEmpty(settings.ClientPackage) == false)
+        {
+            approved.Package = ReadPackage(Full(settings.ClientPackage), settings.ClientPackageUrl);
+            foreach (ClientPackageFile file in approved.Package.Files.Where(f => f.Path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+            {
+                if (approved.Files.Any(f => f.Path == file.Path && f.Sha256 == file.Sha256) == false)
+                    approved.Files.Add(new() { Path = file.Path, Sha256 = file.Sha256, Kind = file.Path == ServerFilesUpdater.JarvisPath ? ApprovedFileKind.Jarvis : ApprovedFileKind.Plugin });
+            }
+        }
+
+        using ECDsa key = SigningKey.Load(Full(settings.PrivateKey));
 
         string output = Full(settings.Output);
         Directory.CreateDirectory(output);
@@ -156,13 +168,42 @@ public static class ServerFilesPublisher
         return 0;
     }
 
+    private static ClientPackage ReadPackage(string path, string url)
+    {
+        if (Uri.TryCreate(url, UriKind.Absolute, out _) == false)
+            throw new InvalidDataException("ClientPackageUrl must be the address players download the client package from.");
+
+        byte[] data = File.ReadAllBytes(path);
+        LeakCheck.Require(Path.GetFileName(path), data);
+
+        ClientPackage package = new() { Url = url, Size = data.Length, Sha256 = ServerFilesUpdater.HashFile(path) };
+        using ZipArchive zip = new(new MemoryStream(data));
+        foreach (ZipArchiveEntry entry in zip.Entries)
+        {
+            if (ServerFilesUpdater.IsValidPackagePath(entry.FullName) == false)
+            {
+                Console.WriteLine($"  not installed by the launcher: {entry.FullName}");
+                continue;
+            }
+
+            using Stream stream = entry.Open();
+            package.Files.Add(new() { Path = entry.FullName, Size = entry.Length, Sha256 = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant() });
+        }
+
+        if (package.Files.Any(f => f.Path == ServerFilesUpdater.JarvisPath) == false)
+            throw new InvalidDataException($"There is no {ServerFilesUpdater.JarvisPath} in {path}.");
+
+        Console.WriteLine($"  client package: {package.Files.Count} files, {data.Length:N0} bytes, from {url}");
+        return package;
+    }
+
     /// <summary>
     /// Runs the launcher's own update and DLL check against a game folder.
     /// </summary>
     public static int Prepare(string manifestUrl, string gameFolder, string publicKeyPath)
     {
         ServerFilesUpdater updater = new(gameFolder, File.ReadAllText(publicKeyPath));
-        ServerFilesResult result = updater.Prepare(manifestUrl);
+        ServerFilesResult result = updater.Prepare(manifestUrl, installPackage: true);
 
         if (result.Message.Length > 0)
             Console.WriteLine(result.Message);

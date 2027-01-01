@@ -32,7 +32,7 @@ namespace Bifrost.Core.ServerFiles
     }
 
     /// <summary>
-    /// The original, Jarvis and plugin DLLs for this server. Nothing on this list is ever downloaded by the launcher.
+    /// The original, Jarvis and plugin DLLs for this server. Only the files in Package are ever downloaded by the launcher.
     /// </summary>
     public class ApprovedFileList
     {
@@ -42,6 +42,35 @@ namespace Bifrost.Core.ServerFiles
         public long Release { get; set; }                   // only ever goes up
         public string DownloadPage { get; set; }            // where players get Jarvis and the plugins
         public List<ApprovedFile> Files { get; set; } = new();
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ClientPackage Package { get; set; }          // null: players install Jarvis themselves
+    }
+
+    /// <summary>
+    /// A zip with Jarvis, its plugins and screens. Paths in the zip are relative to the game directory.
+    /// </summary>
+    public class ClientPackage
+    {
+        public string Url { get; set; }
+        public long Size { get; set; }
+        public string Sha256 { get; set; }
+        public List<ClientPackageFile> Files { get; set; } = new();     // anything else in the zip is ignored
+    }
+
+    public class ClientPackageFile
+    {
+        public string Path { get; set; }
+        public long Size { get; set; }
+        public string Sha256 { get; set; }
+    }
+
+    /// <summary>
+    /// What the launcher installed, by path and SHA-256.
+    /// </summary>
+    public class ClientPackageState
+    {
+        public Dictionary<string, string> Files { get; set; } = new();
     }
 
     public class ApprovedFile
@@ -63,6 +92,17 @@ namespace Bifrost.Core.ServerFiles
 
         // The game may start with these, but the player has not confirmed them yet
         public IReadOnlyList<string> NewMods { get; init; } = [];
+
+        // The player has to agree before the client package is installed for the first time
+        public bool NeedsInstall { get; init; }
+
+        internal static ServerFilesResult AskToInstall(ClientPackage package) => new()
+        {
+            NeedsInstall = true,
+            Message = "This server needs Jarvis and its plugin. The launcher can install them for you " +
+                $"({Math.Max(1, package.Size / (1024 * 1024))} MB from {ServerFilesSource.ParseAddress(package.Url)?.Host}).\n\n" +
+                "Files that are replaced are kept in the game folder, in Bifrost.SetAside. Later updates are installed without asking.",
+        };
 
         internal static ServerFilesResult Ok() => new() { Success = true };
         internal static ServerFilesResult Fail(string message) => new() { Message = message };

@@ -42,6 +42,12 @@ try
         case "keygen" when positional.Count == 1:
             return KeyGen(positional[0]);
 
+        case "protectkey" when positional.Count == 2:
+            return SigningKey.Protect(positional[0], positional[1]);
+
+        case "launcher" when positional.Count == 3:
+            return LauncherPublisher.Publish(positional[0], positional[1], positional[2]);
+
         case "gamelist" when positional.Count == 2:
             return ServerFilesPublisher.GameList(positional[0], positional[1]);
 
@@ -80,6 +86,12 @@ try
 
                   keygen  <key folder>
                           Creates your signing key. Do this once. Keep the private key secret and backed up.
+
+                  protectkey <private key file> <new file>
+                          Writes a copy of the key that asks for a password every time it is used.
+
+                  launcher <published launcher folder> <output folder> <private key file>
+                          Makes the three files of a GitHub release. Refuses if private data is in them.
 
                 For servers that use patch.sip and Jarvis:
 
@@ -282,8 +294,7 @@ static int Package(string input, string output, string privateKeyPath, long rele
 
     byte[] manifestBytes = JsonSerializer.SerializeToUtf8Bytes(manifest, JsonContext.Default.PatchManifest);
 
-    using ECDsa key = ECDsa.Create();
-    key.ImportFromPem(File.ReadAllText(privateKeyPath));
+    using ECDsa key = SigningKey.Load(privateKeyPath);
 
     File.WriteAllBytes(Path.Combine(output, "manifest.json"), manifestBytes);
     File.WriteAllBytes(Path.Combine(output, "manifest.sig"), key.SignData(manifestBytes, HashAlgorithmName.SHA256));

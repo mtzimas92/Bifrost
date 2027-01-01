@@ -122,7 +122,7 @@ namespace Bifrost.Core.ClientManagement
         /// <summary>
         /// Downloads the selected server's pak files and checks the DLLs. The game may only be launched if this succeeds.
         /// </summary>
-        public ServerFilesResult PrepareServerFiles(Action<string> status = null)
+        public ServerFilesResult PrepareServerFiles(Action<string> status = null, bool installPackage = false)
         {
             _preparedManifestUrl = null;
 
@@ -135,7 +135,7 @@ namespace Bifrost.Core.ClientManagement
                 return ServerFilesResult.Fail("This server needs the 64-bit game. Turn off the 32-bit option in Options, Advanced.");
 
             string manifestUrl = serverInfo.EffectivePakManifestUrl();
-            ServerFilesResult result = CreateServerFilesUpdater().Prepare(manifestUrl, status);
+            ServerFilesResult result = CreateServerFilesUpdater().Prepare(manifestUrl, status, installPackage);
             if (result.Success)
                 _preparedManifestUrl = manifestUrl;
 

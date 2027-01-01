@@ -6,5 +6,7 @@
   "Output": "upload",
   "PakFiles": [ "C:/mho-release/patch.sip" ],
   "Jarvis": [ "C:/mho-release/jarvis/dinput8.dll" ],
-  "Plugins": [ "C:/mho-release/jarvis/Plugins/TbuePlugin.dll" ]
+  "Plugins": [ "C:/mho-release/jarvis/Plugins/TbuePlugin.dll" ],
+  "ClientPackage": "",
+  "ClientPackageUrl": ""
 }

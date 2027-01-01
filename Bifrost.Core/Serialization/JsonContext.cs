@@ -1,5 +1,6 @@
 ﻿using Bifrost.Core.Models;
 using Bifrost.Core.Patching;
+using Bifrost.Core.SelfUpdate;
 using Bifrost.Core.ServerFiles;
 using System.Text.Json.Serialization;
 
@@ -15,6 +16,8 @@ namespace Bifrost.Core.Serialization
     [JsonSerializable(typeof(PatchState))]
     [JsonSerializable(typeof(PakManifest))]
     [JsonSerializable(typeof(ApprovedFileList))]
+    [JsonSerializable(typeof(ClientPackageState))]
+    [JsonSerializable(typeof(LauncherRelease))]
     [JsonSourceGenerationOptions(WriteIndented = true)]
     public partial class JsonContext : JsonSerializerContext
     {

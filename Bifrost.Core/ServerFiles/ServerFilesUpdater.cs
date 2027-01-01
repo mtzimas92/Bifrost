@@ -35,6 +35,14 @@ namespace Bifrost.Core.ServerFiles
         private static readonly string[] StockPakFiles = ["Calligraphy.sip", "mu_cdata.sip"];
         private static readonly string[] LibraryExtensions = [".dll", ".asi", ".addon", ".addon64"];      // the last two are ReShade add-ons
 
+        // Graphics mods the server allows, so they give no warning: ReShade, dgVoodoo and NVIDIA DLSS. Only next to the game exe.
+        // Their versions differ too much for a list of fingerprints. The Jarvis plugin still reports each file to the server.
+        private static readonly string[] KnownGraphicsMods =
+        [
+            "d3d9.dll", "d3d9_dgvd.dll", "dxgi.dll", "dlss5-feed.addon64", "renodx-dlss5.addon64",
+            "ReshadeEffectShaderToggler.addon64", "nvngx_dlss.dll", "nvngx_dlssnr.dll",
+        ];
+
         private readonly string _gameDirectory;
         private readonly string _publicKeyPem;
 
@@ -54,8 +62,9 @@ namespace Bifrost.Core.ServerFiles
 
         /// <summary>
         /// Runs everything a player needs before starting the game. The address is that of the server's pak-manifest.json.
+        /// The player is asked once before the client package is installed. After that it is updated without asking.
         /// </summary>
-        public ServerFilesResult Prepare(string manifestUrl, Action<string> status = null)
+        public ServerFilesResult Prepare(string manifestUrl, Action<string> status = null, bool installPackage = false)
         {
             try
             {
@@ -71,9 +80,27 @@ namespace Bifrost.Core.ServerFiles
                     a => a.ListVersion, ApprovedFileList.CurrentVersion, a => a.Release);
 
                 status?.Invoke("Checking the game's DLL files...");
+                string packageError = null;
+                List<ClientPackageFile> outdated = approved.Package == null ? new() : FindOutdated(approved.Package);
+                if (outdated.Count > 0)
+                {
+                    if (installPackage == false && LoadPackageState() == null)
+                        return ServerFilesResult.AskToInstall(approved.Package);
+
+                    try
+                    {
+                        InstallPackage(approved.Package, outdated, status);
+                    }
+                    catch (IOException e)
+                    {
+                        // A failed download does not have to stop players whose files are still approved
+                        packageError = e.Message;
+                    }
+                }
+
                 ServerFilesResult result = CheckFiles(approved);
                 if (result.Success == false)
-                    return result;
+                    return packageError == null ? result : ServerFilesResult.Fail($"The game was not started.\n{packageError}");
 
                 UpdatePaks(manifest, status);
                 return result;
@@ -235,7 +262,7 @@ namespace Bifrost.Core.ServerFiles
             }
 
             HashSet<string> confirmed = new(LoadConfirmedMods());
-            List<string> newMods = mods.Where(path => confirmed.Contains(ModLine(path)) == false).ToList();
+            List<string> newMods = mods.Where(path => IsKnownGraphicsMod(path) == false && confirmed.Contains(ModLine(path)) == false).ToList();
             return new()
             {
                 Success = true,
@@ -243,6 +270,11 @@ namespace Bifrost.Core.ServerFiles
                 Message = newMods.Count == 0 ? string.Empty : "These files are not part of the game. Graphics mods such as ReShade are fine, " +
                     $"but the server is told which files you use and can refuse them:\n\n{FormatList(newMods)}",
             };
+        }
+
+        public static bool IsKnownGraphicsMod(string relativePath)
+        {
+            return KnownGraphicsMods.Any(name => $"{ProgramDirectory}/{name}".Equals(relativePath, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
@@ -310,7 +342,7 @@ namespace Bifrost.Core.ServerFiles
                 if (GamePatcher.IsGameRunning(Resolve(ExecutablePath)))
                     throw new IOException($"{file.FileName} needs an update, but the game is running. Close the game first.");
 
-                DownloadPak(new Uri(host, $"{file.FileName}?v={file.Crc32:x8}"), path, file, status);
+                DownloadFile(new Uri(host, $"{file.FileName}?v={file.Crc32:x8}"), path, file.FileName, file.Size, file.Sha256, status);
             }
         }
 
@@ -320,7 +352,7 @@ namespace Bifrost.Core.ServerFiles
             return info.Exists && info.Length == file.Size && HashFile(path) == file.Sha256;
         }
 
-        private static void DownloadPak(Uri uri, string path, PakManifestFile file, Action<string> status)
+        private static void DownloadFile(Uri uri, string path, string name, long size, string expectedSha256, Action<string> status)
         {
             string tempPath = path + TempSuffix;
 
@@ -329,28 +361,28 @@ namespace Bifrost.Core.ServerFiles
                 int lastPercent = -1;
                 void Report(long bytes)
                 {
-                    int percent = (int)(bytes * 100 / file.Size);
+                    int percent = (int)(bytes * 100 / size);
                     if (percent == lastPercent)
                         return;
 
                     lastPercent = percent;
-                    status?.Invoke($"Downloading {file.FileName}: {percent}%");
+                    status?.Invoke($"Downloading {name}: {percent}%");
                 }
 
                 string sha256;
                 try
                 {
                     using FileStream output = File.Create(tempPath);
-                    sha256 = ServerFilesSource.Download(uri, output, file.Size, Report);
+                    sha256 = ServerFilesSource.Download(uri, output, size, Report);
                     output.Flush(true);
                 }
                 catch (Exception e) when (e is HttpRequestException or IOException or OperationCanceledException)
                 {
-                    throw new IOException($"Could not download {file.FileName}. Your current file was not changed.\n({e.Message})");
+                    throw new IOException($"Could not download {name}. Your current file was not changed.\n({e.Message})");
                 }
 
-                if (sha256 != file.Sha256)
-                    throw new InvalidDataException($"The downloaded {file.FileName} is not the file the server published. Your current file was not changed.");
+                if (sha256 != expectedSha256)
+                    throw new InvalidDataException($"The downloaded {name} is not the file the server published. Your current file was not changed.");
 
                 File.Move(tempPath, path, true);
             }

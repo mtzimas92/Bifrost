@@ -9,10 +9,12 @@ using Bifrost.Avalonia.Views.Options;
 using Bifrost.Core.ClientManagement;
 using Bifrost.Core.Models;
 using Bifrost.Core.News;
+using Bifrost.Core.SelfUpdate;
 using Bifrost.Core.ServerFiles;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -62,6 +64,41 @@ namespace Bifrost.Avalonia.Views
             LoadNews();
             RefreshClientData();
             RefreshServerComboBox();
+            _ = UpdateLauncher();
+        }
+
+        /// <summary>
+        /// Replaces the launcher with a newer release and restarts it. Any failure leaves this version running.
+        /// </summary>
+        private async Task UpdateLauncher()
+        {
+            LauncherUpdater updater = LauncherUpdater.ForThisProgram();
+            updater.DeleteOldFiles();
+
+            // Just updated: do not look again, so a bad release cannot restart the launcher forever
+            if (Environment.GetCommandLineArgs().Contains(LauncherUpdater.UpdatedArgument))
+                return;
+
+            LauncherRelease release = await Task.Run(updater.FindUpdate);
+            if (release == null || BottomControlsGrid.IsEnabled == false || OwnedWindows.Count > 0)
+                return;
+
+            BottomControlsGrid.IsEnabled = false;
+            string versionText = VersionTextBlock.Text;
+
+            try
+            {
+                await Task.Run(() => updater.Install(release, text => Dispatcher.UIThread.Post(() => VersionTextBlock.Text = text)));
+                _clientLauncher.SaveData();
+                updater.Restart();
+                Environment.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Dispatcher.UIThread.Post(() => VersionTextBlock.Text = versionText);
+                await MessageBoxWindow.Show(this, $"Bifrost {release.Version} could not be installed. You can keep using this version.\n\n{e.Message}", "Launcher Update");
+                BottomControlsGrid.IsEnabled = true;
+            }
         }
 
         private void ApplyTheme(string name)
@@ -150,9 +187,12 @@ namespace Bifrost.Avalonia.Views
             string versionText = VersionTextBlock.Text;
             void ShowStatus(string text) => Dispatcher.UIThread.Post(() => VersionTextBlock.Text = text);
 
+            bool installPackage = false;
+
             while (true)
             {
-                ServerFilesResult result = await Task.Run(() => _clientLauncher.PrepareServerFiles(ShowStatus));
+                bool install = installPackage;
+                ServerFilesResult result = await Task.Run(() => _clientLauncher.PrepareServerFiles(ShowStatus, install));
                 Dispatcher.UIThread.Post(() => VersionTextBlock.Text = versionText);
 
                 if (result.Success)
@@ -177,6 +217,16 @@ namespace Bifrost.Avalonia.Views
                     }
 
                     return true;
+                }
+
+                if (result.NeedsInstall)
+                {
+                    DialogResult choice = await MessageBoxWindow.Show(this, $"{result.Message}\n\nPress OK to install.", Title, MessageBoxType.OKCancel);
+                    if (choice != DialogResult.OK)
+                        return false;
+
+                    installPackage = true;
+                    continue;
                 }
 
                 if (result.FilesToSetAside.Count > 0)

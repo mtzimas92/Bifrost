@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- Keeps this computer's folder names out of the program files -->
+  <PropertyGroup>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+  </PropertyGroup>
+
+</Project>

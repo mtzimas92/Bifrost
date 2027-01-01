@@ -13,7 +13,7 @@ namespace Bifrost.Core.Tests
     /// <summary>
     /// A made-up game folder, a local web host and a release published with the real tool.
     /// </summary>
-    public sealed class ServerFilesTests : IDisposable
+    public sealed partial class ServerFilesTests : IDisposable
     {
         private const string Win64 = "UnrealEngine3/Binaries/Win64/";
 
@@ -73,7 +73,7 @@ namespace Bifrost.Core.Tests
                     HttpListenerContext context = _host.GetContext();
                     string name = Path.GetFileName(context.Request.Url.AbsolutePath);
                     lock (_requests) _requests.Add(name);
-                    string path = Path.Combine(Web, name);
+                    string path = Path.Combine(Web, context.Request.Url.AbsolutePath.Contains("/content/") ? "content/" + name : name);
                     if (File.Exists(path))
                         context.Response.OutputStream.Write(File.ReadAllBytes(path));
                     else
@@ -95,6 +95,8 @@ namespace Bifrost.Core.Tests
         private string ReadPatch() => File.ReadAllText(Path.Combine(Game, "Data/Game/patch.sip"));
         private bool PatchExists() => File.Exists(Path.Combine(Game, "Data/Game/patch.sip"));
 
+        private Action<PublishSettings> _change = _ => { };
+
         private void Publish(string cdnHost = null)
         {
             PublishSettings settings = new()
@@ -107,6 +109,7 @@ namespace Bifrost.Core.Tests
                 Plugins = ["source/TbuePlugin.dll"],
             };
 
+            _change(settings);
             string path = Path.Combine(_root, "settings.json");
             File.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(settings));
             Assert.Equal(0, ServerFilesPublisher.Publish(path, _release++));
@@ -294,7 +297,8 @@ namespace Bifrost.Core.Tests
         }
 
         [Theory]
-        [InlineData("d3d9.dll")]
+        [InlineData("version.dll")]
+        [InlineData("reshade/d3d9.dll")]
         [InlineData("loader.asi")]
         [InlineData("renodx.addon64")]
         [InlineData("reshade/Toggler.ADDON")]
@@ -317,6 +321,20 @@ namespace Bifrost.Core.Tests
             File.SetAttributes(Path.Combine(Game, Win64 + name), FileAttributes.Normal);
             WriteGame(Win64 + name, "changed mod");
             Assert.Single(Prepare().NewMods);
+        }
+
+        [Theory]
+        [InlineData("d3d9.dll")]
+        [InlineData("DXGI.dll")]
+        [InlineData("nvngx_dlss.dll")]
+        public void DoesNotWarnAboutKnownGraphicsMods(string name)
+        {
+            WriteGame(Win64 + name, "mod");
+
+            ServerFilesResult result = Prepare();
+            Assert.True(result.Success);
+            Assert.Empty(result.NewMods);
+            Assert.Empty(result.Message);
         }
 
         [Fact]
