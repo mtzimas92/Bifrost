@@ -168,7 +168,7 @@ public static class LauncherPublisher
         List<(string Name, byte[] Data)> files = Directory.GetFiles(programFolder)
             .Where(path => LauncherUpdater.ProgramFileRegex().IsMatch(Path.GetFileName(path)) || Path.GetFileName(path) == "Bifrost.Themes.zip")
             .Select(path => (Path.GetFileName(path), File.ReadAllBytes(path))).ToList();
-        files.Add(("Bifrost.ServerList.json", JsonSerializer.SerializeToUtf8Bytes([new ServerInfo()], JsonContext.Default.ListServerInfo)));
+        files.Add(("Bifrost.ServerList.json", JsonSerializer.SerializeToUtf8Bytes([new ServerInfo() { PakManifestUrl = ServerInfo.DefaultPakManifestUrl }], JsonContext.Default.ListServerInfo)));
 
         foreach ((string name, byte[] data) in files)
             LeakCheck.Require(name, data);
